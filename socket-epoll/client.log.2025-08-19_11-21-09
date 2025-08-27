@@ -1,0 +1,13 @@
+2025-08-18 18:58:38 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-18 18:58:38 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-18 18:59:51 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-18 18:59:51 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-18 19:03:56 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-18 19:03:56 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-18 19:08:04 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-18 19:08:04 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-19 11:16:17 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-19 11:16:17 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-19 11:20:15 [DEBUG] socket.cpp:15: create socket success! sockfd=4
+2025-08-19 11:20:15 [DEBUG] socket.cpp:80: socket connect success! ip=127.0.0.1, port=8080
+2025-08-19 11:21:09 [DEBUG] socket.cpp:15: create socket success! sockfd=4

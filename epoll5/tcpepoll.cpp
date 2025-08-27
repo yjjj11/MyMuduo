@@ -1,0 +1,115 @@
+#include <iostream>
+#include <unistd.h>
+#include<vector>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <arpa/inet.h>
+#include <sys/fcntl.h>
+#include <sys/epoll.h>
+#include <netinet/tcp.h>   // TCP_NODELAY需要包含这个头文件。
+#include"InetAddress.h"
+#include"server_socket.h"
+#include"Epoll.h"
+#include"Channel.h"
+using namespace yazi::socket;
+using namespace std;
+int main(int argc,char* argv[])
+{
+    if(argc!=3)
+    {
+        cout<<"USING: ./tcpepoll 127.0.0.1 8080\n";
+        return 0;
+    }
+    
+    InetAddress servaddr(argv[1],atoi(argv[2]));
+    ServerSocket server(servaddr);//创建服务器
+    int ret,listenfd=server.get_sockfd();
+
+    Epoll ep;
+    // ep.addfd(listenfd,EPOLLIN);
+    Channel* servchannel=new Channel(&ep,listenfd);//先把句柄添加到红黑树里
+    servchannel->enablereading();//再打开监听读模式
+    vector<Channel*>channels; //存放epoll_wait()的监听事件
+
+    while(true)
+    {
+        channels=ep.loop(); //等待监听的fd有事件发生
+
+        for(auto &ch:channels)
+        {
+            // 对方关闭连接事件
+            if (ch->events() & EPOLLRDHUP) {
+                printf("client(eventfd=%d) disconnected.\n", ch->fd());
+                close(ch->fd());  // 关闭客户端的fd
+            } 
+            // 可读事件（普通数据/带外数据）
+            else if (ch->events() & (EPOLLIN | EPOLLPRI)) { 
+                if (ch==servchannel) {
+                    while (true) {
+                        InetAddress clientaddr;
+                        int clientfd=server.accept(clientaddr);
+                        if (clientfd < 0) {
+                            // 情况 1：暂时无新连接（非阻塞 socket 正常行为）
+                            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                                break;  // 退出循环，去处理其他事件
+                            }
+                            // 情况 2：被信号中断（如 Ctrl+C 等），重试 accept
+                            else if (errno == EINTR) {
+                                continue;
+                            }
+                            // 情况 3：真错误（如文件描述符耗尽、权限问题等）
+                            else {
+                                cerr << "accept() error: " << strerror(errno) << endl;
+                                // 可选择退出或记录日志，根据需求决定是否崩溃
+                                return -1; 
+                            }
+                        }                 
+                        // 能走到这里，说明成功接受了新连接
+                    //    ep.addfd(clientfd,EPOLLIN|EPOLLET);
+                        Channel* clientchannel=new Channel(&ep,clientfd);
+                        clientchannel->enablereading();
+                        clientchannel->useet();
+                        printf("accept client(fd=%d,ip=%s,port=%d) ok!\n", clientfd, clientaddr.ip(), clientaddr.port());
+                    }
+                }else{
+                    char buffer[1024];
+                    while (true) { 
+                        bzero(&buffer, sizeof(buffer));
+                        ssize_t nread = read(ch->fd(), buffer, sizeof(buffer));
+                        if (nread > 0) {  // 成功读取到数据
+                            printf("recv(eventfd=%d):%s\n", ch->fd(), buffer);
+                            send(ch->fd(), buffer, strlen(buffer), 0);
+                        } 
+                        // 读取被信号中断，继续尝试读取
+                        else if (nread == -1 && errno == EINTR) { 
+                            continue;
+                        } 
+                        // 非阻塞IO下数据已读完（无数据可读）
+                        else if (nread == -1 && ((errno == EAGAIN) || (errno == EWOULDBLOCK))) { 
+                            break;
+                        } 
+                        // 客户端连接断开（读返回0）
+                        else if (nread == 0) { 
+                            printf("client(eventfd=%d) disconnected.\n", ch->fd());
+                            close(ch->fd());
+                            // 通常这里也需要 close(evs[i].data.fd) 清理资源，可根据逻辑补充
+                            break;
+                        }
+                    }
+                } 
+            }
+            // 可写事件（暂未实现逻辑）
+            else if (ch->events() & EPOLLOUT) { 
+                // 有数据需要写时的逻辑，当前无代码，可扩展发送数据等操作
+            }                 // 其他事件（视为错误）
+            else { 
+                // 其它事件，都视为错误，可补充错误处理（如日志、关闭连接等）
+                close(ch->fd());
+                cout<<"confd= "<<ch->fd()<< "diconnect\n";
+            }
+        }
+    }
+}

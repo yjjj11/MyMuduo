@@ -121,3 +121,10 @@
 3. **系统级编程能力提升**：在实现过程中，熟练运用了 `socket`、`eventfd`、`timerfd` 等 Linux 系统调用，增强了对底层网络通信和系统资源的掌控能力。
 4. **鲁棒性与异常处理**：学习了如何处理 TCP 粘包、连接超时、SIGPIPE 信号等网络编程中的常见挑战，培养了编写高性能、健壮服务器代码的严谨思维。
 5. **模块化与解耦设计**：通过对 `Channel`、`Buffer`、`TcpServer` 等核心组件的封装，实践了面向对象的设计模式，显著提升了代码的可维护性和扩展性。
+
+---
+
+## 相关链接 / Links
+
+- 项目介绍（ZYJs Blog）：[Muduo 网络库复刻](https://www.zjos.com.cn/projects/my-muduo/)
+- 博客主页：[ZYJs Blog](https://www.zjos.com.cn/)
